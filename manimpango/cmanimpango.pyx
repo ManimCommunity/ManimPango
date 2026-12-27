@@ -8,6 +8,9 @@ from .utils import *
 
 include "utils.pxi"
 
+# Fonts like Fira Code use contextual alternates for programming ligatures.
+_NO_LIGATURE_FEATURES = "liga=0,dlig=0,clig=0,hlig=0,calt=0"
+
 _GLYPH_POSITION_WARNING = (
     "Pango versions older than 1.44 cannot disable glyph-position rounding. "
     "Text spacing may be less consistent, especially at small font sizes."
@@ -134,7 +137,7 @@ def text2svg(
                 g_object_unref(layout)
                 raise ValueError(f"Pango cannot recognize your color '{color}' for text '{text_str}'.")
         if disable_liga:
-            markup = f"<span font_features='liga=0,dlig=0,clig=0,hlig=0'>{markup}</span>"
+            markup = f"<span font_features='{_NO_LIGATURE_FEATURES}'>{markup}</span>"
         pango_layout_set_markup(layout, markup.encode('utf-8'), -1)
         pango_cairo_show_layout(cr, layout)
         pango_layout_get_size(layout,&temp_width,NULL)
@@ -228,9 +231,8 @@ class MarkupUtils:
         file_name_bytes = file_name.encode("utf-8")
 
         if disable_liga:
-            text_bytes = f"<span font_features='liga=0,dlig=0,clig=0,hlig=0'>{text}</span>".encode("utf-8")
-        else:
-            text_bytes = text.encode("utf-8")
+            text = f"<span font_features='{_NO_LIGATURE_FEATURES}'>{text}</span>"
+        text_bytes = text.encode("utf-8")
 
         surface = cairo_svg_surface_create(file_name_bytes,width,height)
         if surface == NULL:
