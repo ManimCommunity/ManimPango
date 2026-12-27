@@ -37,6 +37,22 @@ class TextSetting:
         self.color = color
 
 
+cdef void _configure_layout(PangoLayout* layout, width, pango_width) except *:
+    cdef PangoFontMap* fontmap
+
+    if not set_round_glyph_positions(layout, False):
+        warnings.warn(_GLYPH_POSITION_WARNING)
+
+    fontmap = pango_context_get_font_map(pango_layout_get_context(layout))
+    for font_item in registered_fonts:
+        if font_item.type == 'win32':
+            add_to_fontmap(fontmap, font_item.path)
+
+    if pango_width is None:
+        pango_width = width
+    pango_layout_set_width(layout, pango_units_from_double(pango_width))
+
+
 def text2svg(
     settings: list,
     size: float,
@@ -58,7 +74,6 @@ def text2svg(
     cdef double font_size_c = size
     cdef cairo_status_t status
     cdef int temp_width
-    cdef PangoFontMap* fontmap
 
     file_name_bytes = file_name.encode("utf-8")
     surface = cairo_svg_surface_create(file_name_bytes,width,height)
@@ -88,20 +103,7 @@ def text2svg(
         cairo_surface_destroy(surface)
         raise MemoryError("Pango.Layout can't be created from Cairo Context.")
 
-    ret = set_round_glyph_positions(layout, False)
-    if not ret:
-        warnings.warn(_GLYPH_POSITION_WARNING)
-
-    fontmap = pango_context_get_font_map (pango_layout_get_context (layout));
-
-    for font_item in registered_fonts:
-        if font_item.type == 'win32':
-            add_to_fontmap(fontmap, font_item.path)
-
-    if pango_width is None:
-        pango_layout_set_width(layout, pango_units_from_double(width))
-    else:
-        pango_layout_set_width(layout, pango_units_from_double(pango_width))
+    _configure_layout(layout, width, pango_width)
 
     for setting in settings:
         family = setting.font.encode('utf-8')
@@ -226,7 +228,6 @@ class MarkupUtils:
         cdef cairo_status_t status
         cdef double font_size = size
         cdef int temp_int # a temporary C integer for conversion
-        cdef PangoFontMap* fontmap
 
         file_name_bytes = file_name.encode("utf-8")
 
@@ -255,20 +256,7 @@ class MarkupUtils:
             cairo_surface_destroy(surface)
             raise MemoryError("Pango.Layout can't be created from Cairo Context.")
 
-        ret = set_round_glyph_positions(layout, False)
-        if not ret:
-            warnings.warn(_GLYPH_POSITION_WARNING)
-
-        fontmap = pango_context_get_font_map (pango_layout_get_context (layout));
-
-        for font_item in registered_fonts:
-            if font_item.type == 'win32':
-                add_to_fontmap(fontmap, font_item.path)
-
-        if pango_width is None:
-            pango_layout_set_width(layout, pango_units_from_double(width))
-        else:
-            pango_layout_set_width(layout, pango_units_from_double(pango_width))
+        _configure_layout(layout, width, pango_width)
 
         if justify:
             pango_layout_set_justify(layout, justify)
