@@ -31,3 +31,14 @@ set_dll_search_path()
 delete_media_dir()
 CASES_DIR = Path(Path(__file__).parent, "cases").absolute()
 FONT_DIR = Path(__file__).parent / "fonts"
+
+# Family names in the bundled fonts' name tables. Pango may expose either
+# the typographic or the legacy family name for Bungee Color.
+FONT_FAMILIES = {
+    FONT_DIR.joinpath("AdobeVFPrototype.ttf"): ("Adobe Variable Font Prototype",),
+    FONT_DIR.joinpath("BungeeColor-Regular_colr_Windows.ttf"): (
+        "Bungee Color",
+        "Bungee Color Regular",
+    ),
+    FONT_DIR.joinpath("MaShanZheng-Regular.ttf"): ("Ma Shan Zheng",),
+}
